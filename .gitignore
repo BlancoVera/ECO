@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Empaquetado (PyInstaller / dist)
+build/
+dist/
+*.spec
+
+# Datos locales y secretos (nunca subir al repo)
+profiles.json
+*.tmp
+.env
+.env.*
+
+# IDE y sistema operativo
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

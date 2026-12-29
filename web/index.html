@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D1117" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ECO — Control Táctil LAN</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="mode-mouse">
+  <div id="app">
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-lockup" aria-label="ECO">
+          <svg class="brand-icon" width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <rect x="2" y="2" width="24" height="24" rx="6" fill="#131922" stroke="#283446" stroke-width="1.5"/>
+            <circle cx="14" cy="14" r="2.4" fill="#60A5FA"/>
+            <circle cx="14" cy="14" r="5.5" stroke="#38BDF8" stroke-width="1.5" opacity="0.9"/>
+            <path d="M7.5 8.5A8.5 8.5 0 0 0 7.5 19.5" stroke="#3B82F6" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+            <path d="M20.5 8.5A8.5 8.5 0 0 1 20.5 19.5" stroke="#3B82F6" stroke-width="1.6" stroke-linecap="round" opacity="0.7"/>
+          </svg>
+          <span class="brand-word">ECO<span class="brand-tag">LAN</span></span>
+        </div>
+
+        <nav class="mode-tabs" id="modeTabs" style="display: none;" aria-label="Modos de control">
+          <button type="button" class="mode-tab active" data-mode="mouse">Mouse</button>
+          <button type="button" class="mode-tab" data-mode="keyboard">Teclado</button>
+          <button type="button" class="mode-tab" data-mode="cinema">Cine</button>
+        </nav>
+      </div>
+
+      <div class="header-right">
+        <button type="button" id="rotateBtn" class="icon-btn" title="Alternar vista horizontal" aria-pressed="false">↻</button>
+        <button type="button" id="profileBtn" class="icon-btn" title="Cuenta y calibración" style="display: none;">👤</button>
+        <button type="button" id="logoutBtn" class="icon-btn danger" title="Cerrar sesión" style="display: none;">⏻</button>
+      </div>
+    </header>
+
+    <main id="stage" class="app-stage">
+      <!-- PANTALLA DE ACCESO -->
+      <section id="authView" class="auth-container">
+        <div class="hardware-card auth-card">
+          <div class="card-header-strip">
+            <span class="strip-label">ENLACE LAN LOCAL (WS)</span>
+            <span class="strip-led"></span>
+          </div>
+
+          <div class="auth-switch" role="tablist">
+            <button type="button" class="auth-tab active" data-auth-tab="guest">Invitado (PIN PC)</button>
+            <button type="button" class="auth-tab" data-auth-tab="profiles">Perfiles (<span id="savedProfilesCount">0</span>)</button>
+          </div>
+
+          <div id="authGuestPane" class="auth-pane">
+            <p class="helper-text">Ingresa el PIN de 6 dígitos visible en la ventana de <strong>ECO</strong> en tu PC.</p>
+            <div class="pin-entry-row">
+              <input id="pinInput" type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="••••••" autocomplete="off" />
+              <button type="button" id="connectGuestBtn" class="keycap primary">Conectar</button>
+            </div>
+          </div>
+
+          <div id="authProfilesPane" class="auth-pane" style="display: none;">
+            <div id="profilesList" class="profiles-list"></div>
+            <div id="profilePinBox" class="profile-pin-box" style="display: none;">
+              <p class="helper-text" id="selectedProfilePrompt">PIN personal del perfil:</p>
+              <div class="pin-entry-row">
+                <input id="profilePinInput" type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="••••••" autocomplete="off" />
+                <button type="button" id="connectProfilePinBtn" class="keycap primary">Entrar</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="authStatus" class="status-readout">Listo para vincular en red Wi-Fi local</div>
+        </div>
+      </section>
+
+      <!-- MODO 1: MOUSE (SUBMODO PURO + SUBMODO HÍBRIDO NAVEGACIÓN) -->
+      <section id="mode-mouse" class="mode-view sub-pure" style="display: none;">
+        <div class="mouse-shell">
+          <div class="mouse-subbar">
+            <div class="mouse-sub-pills" role="tablist" aria-label="Submodo de mouse">
+              <button type="button" class="sub-pill active" data-mouse-sub="pure">Mouse</button>
+              <button type="button" class="sub-pill" data-mouse-sub="nav">Mouse + Nav</button>
+            </div>
+            <button type="button" id="mouseDragLockBtn" class="keycap mini drag-lock-btn" aria-pressed="false" title="Mantener clic izquierdo para arrastrar">Arrastrar</button>
+          </div>
+
+          <div class="mouse-layout">
+            <div class="mouse-side-panel">
+              <div class="quick-text-box">
+                <div class="input-clear-wrap">
+                  <input id="mouseTextInput" type="text" maxlength="500" placeholder="Texto o búsqueda (ñ, tildes)..." autocomplete="off" />
+                  <button type="button" id="mouseClearLocalBtn" class="inline-clear-btn" title="Limpiar texto local" style="display: none;">✕</button>
+                </div>
+                <button type="button" id="mouseBackspaceBtn" class="keycap mod compact" title="Borrar en el PC (mantener para repetir)">⌫</button>
+                <button type="button" id="mouseWriteBtn" class="keycap compact" title="Escribir texto sin enviar">Escribir</button>
+                <button type="button" id="mouseGoBtn" class="keycap primary compact" title="Escribir y presionar Enter">Ir ↵</button>
+              </div>
+
+              <div class="mouse-quick-grid" aria-label="Accesos rápidos de navegador y edición">
+                <button type="button" class="keycap" data-shortcut="Ctrl+T">+ Pestaña</button>
+                <button type="button" class="keycap" data-shortcut="Ctrl+W">Cerrar</button>
+                <button type="button" class="keycap" data-shortcut="Ctrl+L">Barra URL</button>
+                <button type="button" class="keycap" data-shortcut="Ctrl+F">Buscar</button>
+                <button type="button" class="keycap mod" data-shortcut="Ctrl+C">Copiar</button>
+                <button type="button" class="keycap mod" data-shortcut="Ctrl+V">Pegar</button>
+                <button type="button" class="keycap mod" data-shortcut="Alt+ArrowLeft">← Atrás</button>
+                <button type="button" class="keycap mod" data-shortcut="Alt+ArrowRight">Adelante →</button>
+                <button type="button" id="mouseDrawerToggleLandscape" class="keycap accent-outline" aria-expanded="false">Más ▲</button>
+              </div>
+
+              <div class="mouse-nav-row">
+                <div class="dpad-inline">
+                  <button type="button" class="keycap mod" data-key="ArrowLeft" aria-label="Izquierda">←</button>
+                  <button type="button" class="keycap mod" data-key="ArrowUp" aria-label="Arriba">↑</button>
+                  <button type="button" class="keycap mod" data-key="ArrowDown" aria-label="Abajo">↓</button>
+                  <button type="button" class="keycap mod" data-key="ArrowRight" aria-label="Derecha">→</button>
+                </div>
+                <button type="button" class="keycap mod" data-key="Delete">Supr</button>
+                <button type="button" class="keycap mod" data-key="Enter">Enter</button>
+                <button type="button" id="mouseDrawerToggle" class="keycap accent-outline mobile-only-toggle" aria-expanded="false">Acciones ▲</button>
+              </div>
+            </div>
+
+            <div class="mouse-pad-panel">
+              <div class="pad-split">
+                <div id="mouseTrackpad" class="trackpad-well">
+                  <span class="corner-mark tl">+</span>
+                  <span class="corner-mark tr">+</span>
+                  <span class="corner-mark bl">+</span>
+                  <span class="corner-mark br">+</span>
+                  <span id="mousePadWatermark" class="pad-watermark">TOUCHPAD<br><small>1 dedo: izq · 2 dedos: der / scroll · 3 dedos: ●<br>Doble tap + deslizar: arrastrar</small></span>
+                </div>
+                <div id="mouseScrollpad" class="scroll-well" aria-label="Barra lateral de scroll">
+                  <span>S<br>C<br>R<br>O<br>L<br>L</span>
+                </div>
+              </div>
+
+              <div class="mouse-clicks-row">
+                <button type="button" id="mouseLeftBtn" class="keycap click-btn">Clic Izq</button>
+                <button type="button" id="mouseMiddleBtn" class="keycap mod click-btn mid-btn" title="Clic central (rueda)" aria-label="Clic central">●</button>
+                <button type="button" id="mouseRightBtn" class="keycap click-btn">Clic Der</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mouseDrawer" class="slide-drawer" aria-hidden="true">
+          <div class="drawer-header">
+            <span class="drawer-title">NAVEGACIÓN Y EDICIÓN</span>
+            <button type="button" id="mouseDrawerClose" class="keycap mod mini">Cerrar ▼</button>
+          </div>
+
+          <div class="drawer-section">
+            <span class="drawer-sublabel">NAVEGADOR WEB</span>
+            <div class="drawer-grid">
+              <button type="button" class="keycap" data-shortcut="Ctrl+T">+ Pestaña</button>
+              <button type="button" class="keycap" data-shortcut="Ctrl+W">Cerrar</button>
+              <button type="button" class="keycap" data-shortcut="Ctrl+Shift+T">Reabrir</button>
+              <button type="button" class="keycap" data-shortcut="Ctrl+Tab">Sig. pest.</button>
+              <button type="button" class="keycap" data-shortcut="Ctrl+Shift+Tab">Ant. pest.</button>
+              <button type="button" class="keycap" data-shortcut="Ctrl+L">Barra URL</button>
+              <button type="button" class="keycap" data-shortcut="Ctrl+F">Buscar</button>
+              <button type="button" class="keycap" data-key="F5">Recargar</button>
+              <button type="button" class="keycap" data-shortcut="Alt+ArrowLeft">← Atrás</button>
+              <button type="button" class="keycap" data-shortcut="Alt+ArrowRight">Adelante →</button>
+              <button type="button" class="keycap" data-key="Home">Inicio</button>
+              <button type="button" class="keycap" data-key="End">Fin</button>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <span class="drawer-sublabel">EDICIÓN Y VENTANAS</span>
+            <div class="drawer-grid">
+              <button type="button" class="keycap mod" data-shortcut="Alt+Tab">Cambiar app</button>
+              <button type="button" class="keycap mod" data-shortcut="Ctrl+A">Todo</button>
+              <button type="button" class="keycap mod" data-shortcut="Ctrl+X">Cortar</button>
+              <button type="button" class="keycap mod" data-shortcut="Ctrl+C">Copiar</button>
+              <button type="button" class="keycap mod" data-shortcut="Ctrl+V">Pegar</button>
+              <button type="button" class="keycap mod" data-shortcut="Ctrl+Z">Deshacer</button>
+              <button type="button" class="keycap mod" data-shortcut="Ctrl+Y">Rehacer</button>
+              <button type="button" class="keycap mod" data-key="PrintScreen">Captura</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODO 2: TECLADO -->
+      <section id="mode-keyboard" class="mode-view" style="display: none;">
+        <div class="kb-subbar">
+          <div class="kb-layout-pills" role="tablist">
+            <button type="button" class="sub-pill active" data-kb-layout="mobile">Móvil</button>
+            <button type="button" class="sub-pill" data-kb-layout="compact60">60%</button>
+            <button type="button" class="sub-pill" data-kb-layout="tkl">TKL</button>
+          </div>
+          <button type="button" id="kbMiniPadToggle" class="keycap accent-outline mini" aria-expanded="false">Mini-Pad ▼</button>
+        </div>
+
+        <div id="kbMiniPadDrawer" class="top-drawer" aria-hidden="true">
+          <div class="mini-pad-main">
+            <div id="kbMiniTrackpad" class="trackpad-well mini-well">
+              <span class="corner-mark tl">+</span>
+              <span class="corner-mark br">+</span>
+              <span class="pad-watermark">MINI-PAD DE ENFOQUE</span>
+            </div>
+            <div class="mini-pad-clicks">
+              <button type="button" id="kbMiniLeftBtn" class="keycap">Clic Izq</button>
+              <button type="button" id="kbMiniRightBtn" class="keycap mod">Clic Der</button>
+            </div>
+          </div>
+          <div class="kb-deadzone" aria-hidden="true"></div>
+        </div>
+
+        <div id="accentPopup" class="accent-popup" style="display: none;" role="menu"></div>
+        <div id="keyboardContainer" class="keyboard-matrix"></div>
+      </section>
+
+      <!-- MODO 3: CINE -->
+      <section id="mode-cinema" class="mode-view" style="display: none;">
+        <div class="cinema-layout">
+          <div class="cinema-topbar">
+            <span class="cinema-hint">CONTROL MULTIMEDIA</span>
+            <button type="button" id="blackoutToggleBtn" class="keycap mod mini" aria-pressed="false">☾ Sala Oscura</button>
+          </div>
+
+          <div class="cinema-deck">
+            <div class="cinema-row-transport">
+              <button type="button" class="keycap cinema-btn" data-media="MediaPrev" aria-label="Anterior">⏮</button>
+              <button type="button" class="keycap cinema-hero-btn" data-media="MediaPlayPause" aria-label="Reproducir o Pausar">⏯</button>
+              <button type="button" class="keycap cinema-btn" data-media="MediaNext" aria-label="Siguiente">⏭</button>
+            </div>
+
+            <div class="cinema-vertical-actions" aria-label="Acciones de reproductor">
+              <button type="button" id="cinemaArrowsOpenBtn" class="keycap accent-outline cinema-btn" aria-haspopup="dialog">✥ Flechas</button>
+              <button type="button" class="keycap cinema-btn" data-key="Enter">OK</button>
+              <button type="button" class="keycap mod cinema-btn" data-char="f">Pantalla (F)</button>
+            </div>
+
+            <div class="cinema-dpad-zone" aria-label="Navegación y volumen del reproductor">
+              <div class="dpad-spacer"></div>
+              <button type="button" class="keycap mod cinema-btn" data-key="ArrowUp" aria-label="Subir volumen del reproductor">↑</button>
+              <button type="button" class="keycap accent-outline cinema-btn cinema-fs-btn" data-char="f" title="Pantalla completa (F)">Pantalla (F)</button>
+
+              <button type="button" class="keycap mod cinema-btn" data-key="ArrowLeft" aria-label="Retroceder">←</button>
+              <button type="button" class="keycap cinema-btn" data-key="Enter" aria-label="Aceptar">OK</button>
+              <button type="button" class="keycap mod cinema-btn" data-key="ArrowRight" aria-label="Adelantar">→</button>
+
+              <div class="dpad-spacer"></div>
+              <button type="button" class="keycap mod cinema-btn" data-key="ArrowDown" aria-label="Bajar volumen del reproductor">↓</button>
+              <div class="dpad-spacer"></div>
+            </div>
+
+            <div class="cinema-row-vol" aria-label="Volumen maestro de Windows">
+              <button type="button" class="keycap cinema-btn" data-media="VolumeDown" aria-label="Bajar volumen PC">
+                <svg class="vol-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+              </button>
+              <button type="button" class="keycap mod cinema-btn" data-media="VolumeMute" aria-label="Silenciar PC">
+                <svg class="vol-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <line x1="23" y1="9" x2="17" y2="15"/>
+                  <line x1="17" y1="9" x2="23" y2="15"/>
+                </svg>
+              </button>
+              <button type="button" class="keycap cinema-btn" data-media="VolumeUp" aria-label="Subir volumen PC">
+                <svg class="vol-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.35"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="cinema-deadzone" aria-hidden="true"></div>
+
+          <div class="cinema-bottom-pad">
+            <div id="cinemaTrackpad" class="trackpad-well">
+              <span class="corner-mark tl">+</span>
+              <span class="corner-mark tr">+</span>
+              <span class="corner-mark bl">+</span>
+              <span class="corner-mark br">+</span>
+              <span class="pad-watermark">PAD MENÚ STREAMING</span>
+            </div>
+            <div class="cinema-clicks">
+              <button type="button" id="cinemaLeftBtn" class="keycap">Clic Izq</button>
+              <button type="button" id="cinemaRightBtn" class="keycap mod">Esc / Atrás</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MODAL FLECHAS MODO CINE -->
+    <div id="cinemaArrowsModal" class="overlay-modal" style="display: none;" role="dialog" aria-label="Cruceta del reproductor">
+      <div class="hardware-card modal-card cinema-arrows-card">
+        <div class="card-header-strip">
+          <span class="strip-label">CRUCETA DEL REPRODUCTOR</span>
+          <button type="button" id="closeCinemaArrowsModal" class="keycap mod mini" aria-label="Cerrar cruceta">✕</button>
+        </div>
+
+        <div class="cinema-modal-dpad">
+          <div class="dpad-spacer"></div>
+          <button type="button" class="keycap mod modal-arrow-btn" data-key="ArrowUp" aria-label="Arriba">↑</button>
+          <div class="dpad-spacer"></div>
+
+          <button type="button" class="keycap mod modal-arrow-btn" data-key="ArrowLeft" aria-label="Izquierda">←</button>
+          <button type="button" class="keycap accent-outline modal-arrow-btn" data-key="Enter" aria-label="Aceptar">OK</button>
+          <button type="button" class="keycap mod modal-arrow-btn" data-key="ArrowRight" aria-label="Derecha">→</button>
+
+          <div class="dpad-spacer"></div>
+          <button type="button" class="keycap mod modal-arrow-btn" data-key="ArrowDown" aria-label="Abajo">↓</button>
+          <div class="dpad-spacer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL CUENTA Y CALIBRACIÓN -->
+    <div id="profileModal" class="overlay-modal" style="display: none;" role="dialog" aria-label="Cuenta y calibración">
+      <div class="hardware-card modal-card">
+        <div class="card-header-strip">
+          <span class="strip-label">CUENTA Y CALIBRACIÓN</span>
+          <button type="button" id="closeProfileModal" class="keycap mod mini">✕</button>
+        </div>
+
+        <div class="auth-switch" role="tablist">
+          <button type="button" class="settings-tab active" data-settings-tab="calibration">Calibración</button>
+          <button type="button" class="settings-tab" data-settings-tab="account">Mi Cuenta</button>
+        </div>
+
+        <div id="settingsCalibrationPane" class="form-stack">
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="field-label" for="dpiSlider">Sensibilidad Trackpad (DPI)</label>
+              <span id="dpiValueLabel" class="mono-readout">1.6x</span>
+            </div>
+            <input id="dpiSlider" type="range" min="0.6" max="3.2" step="0.1" value="1.6" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label class="field-label" for="scrollSlider">Velocidad de Scroll</label>
+              <span id="scrollValueLabel" class="mono-readout">1.0x</span>
+            </div>
+            <input id="scrollSlider" type="range" min="0.5" max="2.5" step="0.1" value="1.0" />
+          </div>
+
+          <label class="radio-row">
+            <input type="checkbox" id="accelToggle" checked />
+            <span>Aceleración adaptativa (precisión lenta / barrido rápido)</span>
+          </label>
+
+          <label class="radio-row">
+            <input type="checkbox" id="naturalScrollToggle" checked />
+            <span>Scroll natural (dirección tipo celular)</span>
+          </label>
+
+          <label class="radio-row">
+            <input type="checkbox" id="hapticToggle" checked />
+            <span>Vibración háptica al pulsar teclas</span>
+          </label>
+
+          <button type="button" id="resetCalibrationBtn" class="keycap mod">Restablecer calibración</button>
+        </div>
+
+        <div id="settingsAccountPane" class="form-stack" style="display: none;">
+          <p class="helper-text" id="accountSummaryText">Sesión actual: Invitado temporal.</p>
+
+          <label class="field-label" for="newProfileName">Guardar este celular como perfil fijo</label>
+          <input id="newProfileName" type="text" maxlength="20" placeholder="Ej. Branco, Mamá" autocomplete="off" />
+
+          <label class="radio-row">
+            <input type="radio" name="profileAuthMode" value="device_token" checked />
+            <span>Dispositivo de confianza (entrar con 1 toque)</span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="profileAuthMode" value="personal_pin" />
+            <span>Proteger con PIN personal de 6 dígitos</span>
+          </label>
+
+          <input id="newProfilePin" type="password" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="Nuevo PIN personal (6 dígitos)" style="display: none;" autocomplete="off" />
+
+          <button type="button" id="saveProfileBtn" class="keycap primary">Guardar Perfil en este Celular</button>
+          <div id="profileModalMsg" class="status-readout"></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span id="connLed" class="status-led offline"></span>
+        <span id="connLabel">Desconectado</span>
+      </div>
+      <div class="footer-center">
+        <span id="activeModeBadge" class="mode-badge">MOUSE</span>
+        <span class="sep">·</span>
+        <span id="activeUserBadge">Invitado</span>
+      </div>
+      <div class="footer-right">
+        <span id="sessionTimer">--:--</span>
+        <span class="sep">·</span>
+        <span id="hostIpLabel">LAN</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
